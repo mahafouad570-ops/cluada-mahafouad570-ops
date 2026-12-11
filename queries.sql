@@ -63,3 +63,39 @@ FROM badgeage
 JOIN employe ON badgeage.employe_id = employe.id
 WHERE horodatage::time > '21:00' and sens = 'entree'
 ORDER BY horodatage;
+
+--10. Cette personne était-elle censée être là ? Croise avec la table conge : liste les badgeages effectués par un·e employé·e pendant l'un de ses congés.
+-- Observation : les 3 entrées tardives de Nadia Benali (16, 17 et 18 juin, porte arrière) ont eu lieu pendant son congé payé (CP du 15 au 26 juin 2026). Elle n'était donc pas censée être présente. Son badge a-t-il été utilisé par quelqu'un d'autre ?
+SELECT  employe.nom, employe.prenom, badgeage.horodatage, badgeage.porte, conge.date_debut, conge.date_fin, conge.type
+FROM badgeage
+JOIN employe ON badgeage.employe_id = employe.id
+JOIN conge ON conge.employe_id = badgeage.employe_id
+WHERE badgeage.horodatage::date BETWEEN conge.date_debut and conge.date_fin
+ORDER BY badgeage.horodatage;
+
+--11. Le badge a aussi servi à la machine à café ces soirs-là. Prouve-le.
+-- Observation : le badge de Nadia Benali a tiré 6 espressos (2 par soir) les 16, 17 et 18 juin entre 22h10 et 22h52, juste après les entrées tardives par la porte arrière, alors qu'elle était en congé.
+SELECT employe.nom, employe.prenom, transaction_cafe.horodatage, transaction_cafe.boisson
+FROM transaction_cafe
+JOIN employe ON transaction_cafe.employe_id = employe.id
+WHERE employe.nom = 'Benali' AND employe.prenom = 'Nadia'
+AND transaction_cafe.horodatage::time > '21:00'
+ORDER BY transaction_cafe.horodatage;
+
+--12. La question à 1 million : qui était physiquement présent·e ces soirs-là ? Le badge de la porte peut s'emprunter… mais on vient en voiture avec son propre badge de parking. Croise les accès parking avec les horaires des badgeages suspects.
+-- Observation : seul Julien Weber est entré au parking ces 3 soirs (vers 21h30) et en est ressorti vers 23h30. Ses entrées au parking précèdent d'environ 15 minutes les entrées avec le badge de Nadia Benali par la porte arrière. Il était donc physiquement présent. Hypothèse : il a utilisé le badge de Nadia. Une anomalie n'est pas une preuve.
+SELECT employe.nom, employe.prenom, acces_parking.horodatage, acces_parking.sens
+FROM acces_parking
+JOIN employe ON acces_parking.employe_id = employe.id
+WHERE acces_parking.horodatage::date IN ('2026-06-16', '2026-06-17', '2026-06-18')
+AND acces_parking.horodatage::time > '21:00'
+ORDER BY acces_parking.horodatage;
+
+--13. Vérifie ton hypothèse : la personne suspectée a-t-elle badgé à une porte avec son propre badge ces soirs-là ? Que faisait-elle les jours en question (ses badgeages en journée) ?
+-- Observation : avec son propre badge, Julien Weber a des journées normales (entrées et sorties par la porte principale) et ressort à 17h13, 19h59 et 19h17. Aucun badgeage de porte à son nom le soir, alors que sa voiture entre au parking vers 21h30. Les entrées du soir ont été faites avec le badge de Nadia Benali (en congé). Cela renforce l'hypothèse que Julien Weber a utilisé son badge, mais ce n'est pas une preuve.
+SELECT employe.nom, employe.prenom, badgeage.horodatage, badgeage.sens, badgeage.porte
+FROM badgeage
+JOIN employe ON badgeage.employe_id = employe.id
+WHERE employe.nom = 'Weber' AND employe.prenom = 'Julien'
+AND badgeage.horodatage::date IN ('2026-06-16', '2026-06-17', '2026-06-18')
+ORDER BY badgeage.horodatage;
