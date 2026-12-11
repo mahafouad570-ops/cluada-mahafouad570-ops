@@ -99,3 +99,17 @@ JOIN employe ON badgeage.employe_id = employe.id
 WHERE employe.nom = 'Weber' AND employe.prenom = 'Julien'
 AND badgeage.horodatage::date IN ('2026-06-16', '2026-06-17', '2026-06-18')
 ORDER BY badgeage.horodatage;
+
+-- Extension 1. Les visites avec le nom du visiteur et de l'employé qui reçoit
+SELECT visite.date_visite, visite.motif, visiteur.nom AS visiteur_nom, visiteur.prenom AS visiteur_prenom, visiteur.societe, employe.nom AS employe_nom, employe.prenom AS employe_prenom
+FROM visite
+JOIN visiteur ON visite.visiteur_id = visiteur.id
+JOIN employe ON visite.employe_id = employe.id
+ORDER BY visite.date_visite;
+
+-- Extension 2. Le nombre de visites reçues par employé
+SELECT employe.nom, employe.prenom, COUNT(*) AS nb_visites
+FROM visite
+JOIN employe ON visite.employe_id = employe.id
+GROUP BY employe.id, employe.nom, employe.prenom
+ORDER BY nb_visites DESC;
